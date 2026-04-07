@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cek Status Servis - Bagus Ponsel</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-50 font-sans">
+
+    <header class="bg-slate-800 p-6 text-white text-center shadow-lg">
+        <h1 class="text-2xl font-bold uppercase">Bagus Ponsel</h1>
+        <p class="text-xs text-blue-300">Tracking Perbaikan Gadget</p>
+    </header>
+
+    <main class="max-w-md mx-auto mt-10 p-6 bg-white rounded-xl shadow-md border border-gray-100">
+        <h2 class="text-lg font-bold text-gray-800 mb-4 text-center">Cek Progres Servis</h2>
+        
+        <div class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-600">Masukkan Nomor Nota / WhatsApp</label>
+                <div class="flex gap-2 mt-1">
+                    <input type="text" id="searchInput" placeholder="Contoh: BP001" 
+                           class="flex-1 p-2 border rounded-lg focus:ring-2 focus:ring-blue-500 outline-none">
+                    <button onclick="cekStatus()" id="btnCek" class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition">
+                        Cek
+                    </button>
+                </div>
+            </div>
+
+            <div id="resultArea" class="hidden mt-6 p-4 rounded-lg border-l-4 bg-gray-50 border-blue-500">
+                <div class="space-y-2">
+                    <p class="text-xs text-gray-500 uppercase font-bold tracking-wider">Status Perbaikan:</p>
+                    <div id="statusBadge" class="inline-block px-3 py-1 rounded-full text-sm font-bold bg-yellow-100 text-yellow-700">
+                        Memuat...
+                    </div>
+                    <div class="mt-4 text-sm text-gray-700">
+                        <p><strong>Nama:</strong> <span id="resNama">-</span></p>
+                        <p><strong>Tipe HP:</strong> <span id="resTipe">-</span></p>
+                        <p><strong>Update Terakhir:</strong> <span id="resUpdate">-</span></p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="errorMsg" class="hidden text-center text-red-500 text-sm mt-4 italic">
+                Data tidak ditemukan. Pastikan nomor nota benar.
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // GANTI dengan URL Web App Google Script Anda
+        const scriptURL = 'https://script.google.com/macros/s/AKfycbxNCB3l5GW1Lx3wlrQCinncTuUN5tosfDvKJzTNOckjLpTWdfmGBIAQwv11c1jIYmHEZA/exec';
+
+        function cekStatus() {
+            const input = document.getElementById('searchInput').value;
+            const btn = document.getElementById('btnCek');
+            const resultArea = document.getElementById('resultArea');
+            const errorMsg = document.getElementById('errorMsg');
+
+            if(!input) return alert("Masukkan nomor nota!");
+
+            btn.innerText = "Mencari...";
+            btn.disabled = true;
+            resultArea.classList.add('hidden');
+            errorMsg.classList.add('hidden');
+
+            // Kita mengirim request GET ke Google Script
+            fetch(`${scriptURL}?action=read&id=${input}`)
+                .then(res => res.json())
+                .then(data => {
+                    btn.innerText = "Cek";
+                    btn.disabled = false;
+
+                    if (data.status === "error") {
+                        errorMsg.classList.remove('hidden');
+                    } else {
+                        resultArea.classList.remove('hidden');
+                        document.getElementById('resNama').innerText = data.nama;
+                        document.getElementById('resTipe').innerText = data.tipe_hp;
+                        document.getElementById('resUpdate').innerText = data.timestamp;
+                        
+                        const badge = document.getElementById('statusBadge');
+                        badge.innerText = data.perbaikan_status;
+                        
+                        // Warna badge berdasarkan status
+                        if(data.perbaikan_status === "Selesai") {
+                            badge.className = "inline-block px-3 py-1 rounded-full text-sm font-bold bg-green-100 text-green-700";
+                        } else {
+                            badge.className = "inline-block px-3 py-1 rounded-full text-sm font-bold bg-yellow-100 text-yellow-700";
+                        }
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    btn.innerText = "Cek";
+                    btn.disabled = false;
+                    alert("Terjadi kesalahan koneksi.");
+                });
+        }
+    </script>
+</body>
+</html>
